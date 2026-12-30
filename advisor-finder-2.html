@@ -252,7 +252,8 @@
         "Phone: " + value("phone"),
         "First Gen: " + (value("first-generation").toUpperCase().startsWith("Y") ? "YES" : "NO"),
         "Major: " + major,
-        "Pre Pro: " + (value("pre-pro") || "None")
+        "Pre Pro: " + (value("pre-pro") || "None"),
+        "Credits: " + value("credits")
       ].join("\n");
       $("#copy").textContent = "Copy";
       $("#results").hidden = false;
