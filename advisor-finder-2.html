@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Life Sciences Advisement | Advisor Finder</title>
+  <style>
+    :root { color-scheme: light; --navy:#002e5d; --blue:#0062a0; --ink:#18212b; --muted:#5c6773; --line:#cbd3dc; --surface:#f5f7fa; }
+    * { box-sizing: border-box; }
+    body { margin:0; padding:32px 16px; background:var(--surface); color:var(--ink); font:16px/1.5 Arial,Helvetica,sans-serif; }
+    main { max-width:620px; margin:0 auto; padding:32px; background:#fff; border:1px solid #e0e5eb; border-radius:12px; box-shadow:0 4px 18px rgb(0 0 0 / 6%); }
+    .brand { margin:0 0 6px; color:var(--blue); font-size:.9rem; font-weight:700; }
+    h1 { margin:0 0 8px; color:var(--navy); font-size:1.8rem; }
+    .intro { margin:0 0 24px; color:var(--muted); }
+    label { display:block; margin:16px 0 6px; font-weight:700; }
+    input, select { width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:6px; background:#fff; font:inherit; }
+    input:focus, select:focus { outline:3px solid rgb(0 98 160 / 18%); border-color:var(--blue); }
+    button { width:100%; min-height:46px; margin-top:22px; border:0; border-radius:6px; background:var(--navy); color:white; font:inherit; font-weight:700; cursor:pointer; }
+    button:hover { background:#00447f; }
+    #result { margin-top:20px; padding:16px; border-radius:6px; background:#eef5fb; }
+    #result:empty { display:none; }
+    #result strong { color:var(--navy); }
+    .hint { margin:16px 0 0; color:var(--muted); font-size:.9rem; }
+    @media (max-width:480px) { main { padding:24px 18px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="brand">BYU Life Sciences Advisement</p>
+    <h1>Advisor Finder</h1>
+    <p class="intro">Enter the student’s information to find the advisor listed for their major.</p>
+    <form id="advisor-form">
+      <label for="first-name">First name</label>
+      <input id="first-name" name="firstName" type="text" autocomplete="given-name" required>
+
+      <label for="last-name">Last name</label>
+      <input id="last-name" name="lastName" type="text" autocomplete="family-name" required>
+
+      <label for="credits">Number of credits</label>
+      <input id="credits" name="credits" type="number" min="0" step="1" inputmode="numeric" required>
+
+      <label for="major">Major</label>
+      <input id="major" name="major" type="text" list="major-options" autocomplete="off" required>
+      <datalist id="major-options"></datalist>
+
+      <label for="first-generation">Is the student a first-generation student?</label>
+      <select id="first-generation" name="firstGeneration">
+        <option value="no">No</option>
+        <option value="yes">Yes</option>
+      </select>
+
+      <button type="submit">Find advisor</button>
+    </form>
+    <section id="result" role="status" aria-live="polite"></section>
+    <p class="hint">Emma Roberts and Megan Ward are listed as peer advisors for eligible students with 24 credits or fewer. Major advisor ranges use the student's last-name initial.</p>
+  </main>
+
+  <script>
+    // Advisor coverage and names are based on the BYU Life Sciences Advisement
+    // "Find Your Advisor" page. Peer advisor credit limit (24) follows the
+    // instruction for this version of the tool.
+    const advisorRules = [
+      { majors: ["Biology"], first: "A", last: "C", advisor: "Lisa Buzan" },
+      { majors: ["Biology"], first: "D", last: "Z", advisor: "Nicole Cuthbert" },
+      { majors: ["Biodiversity and Conservation"], advisor: "Nicole Cuthbert" },
+      { majors: ["Bioinformatics", "Biological Science Education", "MMBio", "Microbiology and Molecular Biology", "NDFS"], advisor: "Lisa Buzan" },
+
+      { majors: ["Exercise & Wellness", "Exercise and Wellness"], first: "A", last: "A", advisor: "Carol Copling" },
+      { majors: ["Exercise & Wellness", "Exercise and Wellness"], first: "B", last: "Z", advisor: "Farris Child" },
+      { majors: ["Exercise Science", "Exercise Sciences"], first: "A", last: "N", advisor: "Cindy Tolman" },
+      { majors: ["Exercise Science", "Exercise Sciences"], first: "O", last: "Z", advisor: "Monica Eastman" },
+
+      { majors: ["Public Health"], first: "A", last: "H", advisor: "Carol Copling" },
+      { majors: ["Public Health"], first: "I", last: "Z", advisor: "Cindy Tolman" },
+
+      { majors: ["Neuroscience"], first: "A", last: "A", advisor: "Carol Copling" },
+      { majors: ["Neuroscience"], first: "B", last: "N", advisor: "Cindy Tolman" },
+      { majors: ["Neuroscience"], first: "O", last: "Z", advisor: "Carol Copling" },
+
+      { majors: ["CELL", "Cell Biology and Physiology"], first: "A", last: "A", advisor: "Carol Copling" },
+      { majors: ["CELL", "Cell Biology and Physiology"], first: "B", last: "G", advisor: "Cindy Tolman" },
+      { majors: ["CELL", "Cell Biology and Physiology"], first: "H", last: "Z", advisor: "Monica Eastman" },
+
+      { majors: ["Plant & Wildlife Science", "Plant and Wildlife Science", "PWS"], advisor: "Monica Eastman" }
+    ];
+
+    const peerMajorNames = [
+      "Exercise Science", "Exercise Sciences", "Exercise & Wellness",
+      "Exercise and Wellness", "Neuroscience"
+    ];
+    const peerAdvisors = ["Emma Roberts", "Megan Ward"];
+    const majorOptions = [...new Set(advisorRules.flatMap(rule => rule.majors).concat(peerMajorNames))].sort();
+    const form = document.querySelector("#advisor-form");
+    const result = document.querySelector("#result");
+    const majorList = document.querySelector("#major-options");
+
+    majorOptions.forEach(major => {
+      const option = document.createElement("option");
+      option.value = major;
+      majorList.append(option);
+    });
+
+    const normalize = value => value.toLocaleLowerCase().replace(/\s+/g, " ").trim();
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const firstName = document.querySelector("#first-name").value.trim();
+      const lastName = document.querySelector("#last-name").value.trim();
+      const credits = Number(document.querySelector("#credits").value);
+      const major = document.querySelector("#major").value.trim();
+      const firstGeneration = document.querySelector("#first-generation").value === "yes";
+      const initial = lastName.charAt(0).toLocaleUpperCase();
+
+      const matchedRule = advisorRules.find(rule =>
+        rule.majors.some(name => normalize(name) === normalize(major)) &&
+        (!rule.first || initial >= rule.first) &&
+        (!rule.last || initial <= rule.last)
+      );
+      const peerEligible = credits <= 24 && (peerMajorNames.some(name => normalize(name) === normalize(major)) || (normalize(major) === "biology" && initial >= "A" && initial <= "C"));
+
+      result.replaceChildren();
+      const heading = document.createElement("p");
+      heading.textContent = firstName + " " + lastName + ":";
+      result.append(heading);
+
+      if (!matchedRule && !peerEligible && !firstGeneration) {
+        const noMatch = document.createElement("p");
+        noMatch.textContent = "No advisor assignment matched. Check the major spelling and last name, or update the advisor list in this HTML file.";
+        result.append(noMatch);
+        return;
+      }
+
+      if (peerEligible) {
+        const peer = document.createElement("p");
+        peer.innerHTML = "<strong>Peer advisors (24 credits or fewer):</strong> " + peerAdvisors.join(" and ");
+        result.append(peer);
+      } else if (matchedRule) {
+        const advisor = document.createElement("p");
+        advisor.innerHTML = "<strong>Major advisor:</strong> " + matchedRule.advisor;
+        result.append(advisor);
+      }
+
+      if (firstGeneration) {
+        const firstGenAdvisor = document.createElement("p");
+        firstGenAdvisor.innerHTML = "<strong>First-generation student advisor:</strong> Carol Copling";
+        result.append(firstGenAdvisor);
+      }
+    });
+  </script>
+</body>
+</html>
+
+
+
