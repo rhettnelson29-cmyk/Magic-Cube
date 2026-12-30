@@ -48,17 +48,16 @@
         <input id="email" type="email" autocomplete="off" required>
         <label for="phone">Phone number</label>
         <input id="phone" type="tel" autocomplete="off" required>
-        <label for="credits">Number of credits</label>
-        <input id="credits" type="number" min="0" step="1" required>
+        <label for="first-generation">Is the student a first-generation student? (yes or no)</label>
+        <input id="first-generation" autocomplete="off" required
+          pattern="\s*([Yy]([Ee][Ss])?|[Nn][Oo]?)\s*" title="Type yes or no">
         <label for="major">Major</label>
         <select id="major" required></select>
-        <label for="first-generation">Is the student a first-generation student?</label>
-        <select id="first-generation">
-          <option value="no">No</option>
-          <option value="yes">Yes</option>
-        </select>
         <label for="pre-pro">Pre-professional plans (leave blank if none)</label>
         <input id="pre-pro" autocomplete="off">
+        <label for="credits">Number of credits</label>
+        <input id="credits" inputmode="decimal" autocomplete="off" required
+          pattern="\s*[0-9]+(\.[0-9]+)?\s*" title="Type a number">
         <button type="submit">Find advisor</button>
       </form>
       <section id="results" hidden>
@@ -251,7 +250,7 @@
         "ID: " + value("student-id"),
         "Email: " + value("email"),
         "Phone: " + value("phone"),
-        "First Gen: " + value("first-generation").toUpperCase(),
+        "First Gen: " + (value("first-generation").toUpperCase().startsWith("Y") ? "YES" : "NO"),
         "Major: " + major,
         "Pre Pro: " + (value("pre-pro") || "None")
       ].join("\n");
@@ -278,9 +277,11 @@
         if (fields[index + 1]) {
           fields[index + 1].focus();
         } else {
-          form.requestSubmit();
-          fields[0].focus();
-          fields[0].select();
+                   if (form.reportValidity()) {
+            form.requestSubmit();
+            fields[0].focus();
+            fields[0].select();
+          }
         }
       });
     });
