@@ -40,8 +40,9 @@
       <input id="credits" name="credits" type="number" min="0" step="1" inputmode="numeric" required>
 
       <label for="major">Major</label>
-      <input id="major" name="major" type="text" list="major-options" autocomplete="off" required>
-      <datalist id="major-options"></datalist>
+      <select id="major" name="major" required>
+        <option value="">Select a major</option>
+      </select>
 
       <label for="first-generation">Is the student a first-generation student?</label>
       <select id="first-generation" name="firstGeneration">
@@ -59,96 +60,92 @@
     // Advisor coverage and names are based on the BYU Life Sciences Advisement
     // "Find Your Advisor" page. Peer advisor credit limit (24) follows the
     // instruction for this version of the tool.
+    const CELL = "Cell Biology and Physiology (CELL)";
+    const MMBIO = "Microbiology and Molecular Biology (MMBio)";
+    const PWS = "Plant and Wildlife Science (PWS)";
+
     const advisorRules = [
-      { majors: ["Biology"], first: "A", last: "C", advisor: "Lisa Buzan" },
-      { majors: ["Biology"], first: "D", last: "Z", advisor: "Nicole Cuthbert" },
-      { majors: ["Biodiversity and Conservation"], advisor: "Nicole Cuthbert" },
-      { majors: ["Bioinformatics", "Biological Science Education", "MMBio", "Microbiology and Molecular Biology", "NDFS"], advisor: "Lisa Buzan" },
+      { major: "Biology", first: "A", last: "C", advisor: "Lisa Buzan" },
+      { major: "Biology", first: "D", last: "Z", advisor: "Nicole Cuthbert" },
+      { major: "Biodiversity and Conservation", advisor: "Nicole Cuthbert" },
+      { major: "Bioinformatics", advisor: "Lisa Buzan" },
+      { major: "Biological Science Education", advisor: "Lisa Buzan" },
+      { major: MMBIO, advisor: "Lisa Buzan" },
+      { major: "NDFS", advisor: "Lisa Buzan" },
 
-      { majors: ["Exercise & Wellness", "Exercise and Wellness"], first: "A", last: "A", advisor: "Carol Copling" },
-      { majors: ["Exercise & Wellness", "Exercise and Wellness"], first: "B", last: "Z", advisor: "Farris Child" },
-      { majors: ["Exercise Science", "Exercise Sciences"], first: "A", last: "N", advisor: "Cindy Tolman" },
-      { majors: ["Exercise Science", "Exercise Sciences"], first: "O", last: "Z", advisor: "Monica Eastman" },
+      { major: "Exercise and Wellness", first: "A", last: "A", advisor: "Carol Copling" },
+      { major: "Exercise and Wellness", first: "B", last: "Z", advisor: "Farris Child" },
+      { major: "Exercise Science", first: "A", last: "N", advisor: "Cindy Tolman" },
+      { major: "Exercise Science", first: "O", last: "Z", advisor: "Monica Eastman" },
 
-      { majors: ["Public Health"], first: "A", last: "H", advisor: "Carol Copling" },
-      { majors: ["Public Health"], first: "I", last: "Z", advisor: "Cindy Tolman" },
+      { major: "Public Health", first: "A", last: "H", advisor: "Carol Copling" },
+      { major: "Public Health", first: "I", last: "Z", advisor: "Cindy Tolman" },
 
-      { majors: ["Neuroscience"], first: "A", last: "A", advisor: "Carol Copling" },
-      { majors: ["Neuroscience"], first: "B", last: "N", advisor: "Cindy Tolman" },
-      { majors: ["Neuroscience"], first: "O", last: "Z", advisor: "Carol Copling" },
+      { major: "Neuroscience", first: "A", last: "A", advisor: "Carol Copling" },
+      { major: "Neuroscience", first: "B", last: "N", advisor: "Cindy Tolman" },
+      { major: "Neuroscience", first: "O", last: "Z", advisor: "Carol Copling" },
 
-      { majors: ["CELL", "Cell Biology and Physiology"], first: "A", last: "A", advisor: "Carol Copling" },
-      { majors: ["CELL", "Cell Biology and Physiology"], first: "B", last: "G", advisor: "Cindy Tolman" },
-      { majors: ["CELL", "Cell Biology and Physiology"], first: "H", last: "Z", advisor: "Monica Eastman" },
+      { major: CELL, first: "A", last: "A", advisor: "Carol Copling" },
+      { major: CELL, first: "B", last: "G", advisor: "Cindy Tolman" },
+      { major: CELL, first: "H", last: "Z", advisor: "Monica Eastman" },
 
-      { majors: ["Plant & Wildlife Science", "Plant and Wildlife Science", "PWS"], advisor: "Monica Eastman" }
+      { major: PWS, advisor: "Monica Eastman" }
     ];
 
-    const peerMajorNames = [
-      "Exercise Science", "Exercise Sciences", "Exercise & Wellness",
-      "Exercise and Wellness", "Neuroscience"
-    ];
+    const peerMajors = ["Exercise Science", "Exercise and Wellness", "Neuroscience"];
     const peerAdvisors = ["Emma Roberts", "Megan Ward"];
-    const majorOptions = [...new Set(advisorRules.flatMap(rule => rule.majors).concat(peerMajorNames))].sort();
     const form = document.querySelector("#advisor-form");
     const result = document.querySelector("#result");
-    const majorList = document.querySelector("#major-options");
+    const majorSelect = document.querySelector("#major");
 
-    majorOptions.forEach(major => {
-      const option = document.createElement("option");
-      option.value = major;
-      majorList.append(option);
+    [...new Set(advisorRules.map(rule => rule.major))].sort().forEach(major => {
+      majorSelect.add(new Option(major, major));
     });
 
-    const normalize = value => value.toLocaleLowerCase().replace(/\s+/g, " ").trim();
+    function addLine(label, text) {
+      const line = document.createElement("p");
+      const strong = document.createElement("strong");
+      strong.textContent = label + " ";
+      line.append(strong, text);
+      result.append(line);
+    }
 
     form.addEventListener("submit", event => {
       event.preventDefault();
       const firstName = document.querySelector("#first-name").value.trim();
       const lastName = document.querySelector("#last-name").value.trim();
       const credits = Number(document.querySelector("#credits").value);
-      const major = document.querySelector("#major").value.trim();
+      const major = majorSelect.value;
       const firstGeneration = document.querySelector("#first-generation").value === "yes";
-      const initial = lastName.charAt(0).toLocaleUpperCase();
+      // NFD separates accents from letters, so "Á" is treated as "A"
+      const initial = lastName.normalize("NFD").charAt(0).toUpperCase();
 
       const matchedRule = advisorRules.find(rule =>
-        rule.majors.some(name => normalize(name) === normalize(major)) &&
+        rule.major === major &&
         (!rule.first || initial >= rule.first) &&
         (!rule.last || initial <= rule.last)
       );
-      const peerEligible = credits <= 24 && (peerMajorNames.some(name => normalize(name) === normalize(major)) || (normalize(major) === "biology" && initial >= "A" && initial <= "C"));
+      const peerEligible = credits <= 24 &&
+        (peerMajors.includes(major) ||
+         (major === "Biology" && initial >= "A" && initial <= "C"));
 
       result.replaceChildren();
       const heading = document.createElement("p");
       heading.textContent = firstName + " " + lastName + ":";
       result.append(heading);
 
-      if (!matchedRule && !peerEligible && !firstGeneration) {
-        const noMatch = document.createElement("p");
-        noMatch.textContent = "No advisor assignment matched. Check the major spelling and last name, or update the advisor list in this HTML file.";
-        result.append(noMatch);
-        return;
-      }
-
       if (peerEligible) {
-        const peer = document.createElement("p");
-        peer.innerHTML = "<strong>Peer advisors (24 credits or fewer):</strong> " + peerAdvisors.join(" and ");
-        result.append(peer);
+        addLine("Peer advisors (24 credits or fewer):", peerAdvisors.join(" and "));
       } else if (matchedRule) {
-        const advisor = document.createElement("p");
-        advisor.innerHTML = "<strong>Major advisor:</strong> " + matchedRule.advisor;
-        result.append(advisor);
+        addLine("Major advisor:", matchedRule.advisor);
+      } else {
+        addLine("Major advisor:", "No match for this last name. Please contact the advisement center.");
       }
 
       if (firstGeneration) {
-        const firstGenAdvisor = document.createElement("p");
-        firstGenAdvisor.innerHTML = "<strong>First-generation student advisor:</strong> Carol Copling";
-        result.append(firstGenAdvisor);
+        addLine("First-generation student advisor:", "Carol Copling");
       }
     });
   </script>
 </body>
 </html>
-
-
-
