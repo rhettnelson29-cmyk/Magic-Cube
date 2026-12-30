@@ -6,162 +6,261 @@
   <title>Life Sciences Advisement | Advisor Finder</title>
   <style>
     :root { color-scheme: light; --navy:#002e5d; --blue:#0062a0; --ink:#18212b; --muted:#5c6773; --line:#cbd3dc; --surface:#f5f7fa; }
-    * { box-sizing: border-box; }
+    * { box-sizing:border-box; }
     body { margin:0; padding:32px 16px; background:var(--surface); color:var(--ink); font:16px/1.5 Arial,Helvetica,sans-serif; }
-    main { max-width:620px; margin:0 auto; padding:32px; background:#fff; border:1px solid #e0e5eb; border-radius:12px; box-shadow:0 4px 18px rgb(0 0 0 / 6%); }
-    .brand { margin:0 0 6px; color:var(--blue); font-size:.9rem; font-weight:700; }
-    h1 { margin:0 0 8px; color:var(--navy); font-size:1.8rem; }
-    .intro { margin:0 0 24px; color:var(--muted); }
-    label { display:block; margin:16px 0 6px; font-weight:700; }
-    input, select { width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:6px; background:#fff; font:inherit; }
-    input:focus, select:focus { outline:3px solid rgb(0 98 160 / 18%); border-color:var(--blue); }
-    button { width:100%; min-height:46px; margin-top:22px; border:0; border-radius:6px; background:var(--navy); color:white; font:inherit; font-weight:700; cursor:pointer; }
-    button:hover { background:#00447f; }
-    #result { margin-top:20px; padding:16px; border-radius:6px; background:#eef5fb; }
-    #result:empty { display:none; }
-    #result strong { color:var(--navy); }
-    .hint { margin:16px 0 0; color:var(--muted); font-size:.9rem; }
-    @media (max-width:480px) { main { padding:24px 18px; } }
+    main { max-width:620px; margin:0 auto; padding:32px; background:#fff; border:1px solid #e0e5eb; border-radius:12px; }
+    main.wide { max-width:860px; }
+    [hidden] { display:none !important; }
+    .brand { margin:0; color:var(--blue); font-size:.9rem; font-weight:700; }
+    h1, h2 { color:var(--navy); margin:8px 0; }
+    label { display:block; margin:14px 0 4px; font-weight:700; }
+    input, select { width:100%; min-height:44px; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; font:inherit; }
+    input[type=checkbox] { width:22px; min-height:22px; }
+    :focus-visible { outline:3px solid var(--blue); outline-offset:1px; }
+    button { min-height:44px; padding:8px 16px; border:1px solid var(--navy); border-radius:6px; background:var(--navy); color:#fff; font:inherit; font-weight:700; cursor:pointer; }
+    button.plain { background:#fff; color:var(--navy); }
+    #advisor-form button { width:100%; margin-top:22px; }
+    #result, #message { margin-top:16px; padding:12px 16px; border-radius:6px; background:#eef5fb; }
+    #result:empty, #message:empty { display:none; }
+    .scroll { overflow-x:auto; }
+    table { width:100%; min-width:680px; border-collapse:collapse; }
+    th, td { padding:4px; text-align:left; }
+    .letter { width:60px; text-transform:uppercase; }
+    .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+    .hint { color:var(--muted); font-size:.9rem; }
   </style>
 </head>
 <body>
   <main>
     <p class="brand">BYU Life Sciences Advisement</p>
-    <h1>Advisor Finder</h1>
-    <form id="advisor-form">
-      <label for="first-name">First name</label>
-      <input id="first-name" name="firstName" type="text" autocomplete="given-name" required>
 
-      <label for="last-name">Last name</label>
-      <input id="last-name" name="lastName" type="text" autocomplete="family-name" required>
+    <div id="finder-page">
+      <h1>Advisor Finder</h1>
+      <form id="advisor-form">
+        <label for="first-name">First name</label>
+        <input id="first-name" autocomplete="off" required>
+        <label for="last-name">Last name</label>
+        <input id="last-name" autocomplete="off" required>
+        <label for="credits">Number of credits</label>
+        <input id="credits" type="number" min="0" step="1" required>
+        <label for="major">Major</label>
+        <select id="major" required></select>
+        <label for="first-generation">Is the student a first-generation student?</label>
+        <select id="first-generation">
+          <option value="no">No</option>
+          <option value="yes">Yes</option>
+        </select>
+        <button type="submit">Find advisor</button>
+      </form>
+      <section id="result" role="status"></section>
+      <div class="actions"><button type="button" class="plain" id="open-settings">Settings</button></div>
+    </div>
 
-      <label for="credits">Number of credits</label>
-      <input id="credits" name="credits" type="number" min="0" step="1" inputmode="numeric" required>
+    <div id="settings-page" hidden>
+      <h1>Settings</h1>
+      <p class="hint">Changes are saved in this browser only.</p>
 
-      <label for="major">Major</label>
-      <select id="major" name="major" required>
-        <option value="">Select a major</option>
-      </select>
+      <label for="peer-names">Peer advisors (separate names with commas)</label>
+      <input id="peer-names">
+      <label for="peer-limit">Peer advisor credit limit</label>
+      <input id="peer-limit" type="number" min="0">
+      <label for="first-gen-name">First-generation student advisor</label>
+      <input id="first-gen-name">
 
-      <label for="first-generation">Is the student a first-generation student?</label>
-      <select id="first-generation" name="firstGeneration">
-        <option value="no">No</option>
-        <option value="yes">Yes</option>
-      </select>
-
-      <button type="submit">Find advisor</button>
-    </form>
-    <section id="result" role="status" aria-live="polite"></section>
-    <p class="hint">Emma Roberts and Megan Ward are listed as peer advisors for eligible students with 24 credits or fewer. Major advisor ranges use the student's last-name initial.</p>
+      <h2>Major advisors</h2>
+      <p class="hint">Leave both letters as A and Z if one advisor covers the whole major.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Major</th><th>From</th><th>To</th><th>Advisor</th><th>Peers</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="actions"><button type="button" class="plain" id="add-row">Add row</button></div>
+      <div id="message" role="status"></div>
+      <div class="actions">
+        <button type="button" id="save">Save changes</button>
+        <button type="button" class="plain" id="back">Back to finder</button>
+        <button type="button" class="plain" id="reset">Restore defaults</button>
+      </div>
+    </div>
   </main>
 
   <script>
-    // Advisor coverage and names are based on the BYU Life Sciences Advisement
-    // "Find Your Advisor" page. Peer advisor credit limit (24) follows the
-    // instruction for this version of the tool.
+    const $ = selector => document.querySelector(selector);
+    const KEY = "advisor-finder-settings";
     const CELL = "Cell Biology and Physiology (CELL)";
-    const MMBIO = "Microbiology and Molecular Biology (MMBio)";
-    const PWS = "Plant and Wildlife Science (PWS)";
 
-    const advisorRules = [
-      { major: "Biology", first: "A", last: "C", advisor: "Lisa Buzan" },
-      { major: "Biology", first: "D", last: "Z", advisor: "Nicole Cuthbert" },
-      { major: "Biodiversity and Conservation", advisor: "Nicole Cuthbert" },
-      { major: "Bioinformatics", advisor: "Lisa Buzan" },
-      { major: "Biological Science Education", advisor: "Lisa Buzan" },
-      { major: MMBIO, advisor: "Lisa Buzan" },
-      { major: "NDFS", advisor: "Lisa Buzan" },
+    // [major, from, to, advisor, peer eligible]
+    const DEFAULTS = {
+      peerNames: "Emma Roberts, Megan Ward",
+      peerLimit: 24,
+      firstGen: "Carol Copling",
+      rules: [
+        ["Biology","A","C","Lisa Buzan",true],
+        ["Biology","D","Z","Nicole Cuthbert",false],
+        ["Biodiversity and Conservation","A","Z","Nicole Cuthbert",false],
+        ["Bioinformatics","A","Z","Lisa Buzan",false],
+        ["Biological Science Education","A","Z","Lisa Buzan",false],
+        ["Microbiology and Molecular Biology (MMBio)","A","Z","Lisa Buzan",false],
+        ["NDFS","A","Z","Lisa Buzan",false],
+        ["Exercise and Wellness","A","A","Carol Copling",true],
+        ["Exercise and Wellness","B","Z","Farris Child",true],
+        ["Exercise Science","A","N","Cindy Tolman",true],
+        ["Exercise Science","O","Z","Monica Eastman",true],
+        ["Public Health","A","H","Carol Copling",false],
+        ["Public Health","I","Z","Cindy Tolman",false],
+        ["Neuroscience","A","A","Carol Copling",true],
+        ["Neuroscience","B","N","Cindy Tolman",true],
+        ["Neuroscience","O","Z","Carol Copling",true],
+        [CELL,"A","A","Carol Copling",false],
+        [CELL,"B","G","Cindy Tolman",false],
+        [CELL,"H","Z","Monica Eastman",false],
+        ["Plant and Wildlife Science (PWS)","A","Z","Monica Eastman",false]
+      ]
+    };
 
-      { major: "Exercise and Wellness", first: "A", last: "A", advisor: "Carol Copling" },
-      { major: "Exercise and Wellness", first: "B", last: "Z", advisor: "Farris Child" },
-      { major: "Exercise Science", first: "A", last: "N", advisor: "Cindy Tolman" },
-      { major: "Exercise Science", first: "O", last: "Z", advisor: "Monica Eastman" },
+    // Returns an error message, or "" if the settings are usable
+    function problem(s) {
+      if (!s || !Array.isArray(s.rules) || !s.rules.length) return "There are no major advisors.";
+      if (!s.peerNames || !s.firstGen || !(s.peerLimit >= 0)) return "Fill in the peer and first-generation fields.";
+      for (const [i, r] of s.rules.entries()) {
+        const [major, from, to, advisor] = r;
+        if (!major || !advisor) return "Row " + (i + 1) + " needs a major and an advisor.";
+        if (!/^[A-Z]$/.test(from) || !/^[A-Z]$/.test(to) || from > to) return "Row " + (i + 1) + " has an invalid letter range.";
+        const clash = s.rules.slice(0, i).some(o => o[0] === major && from <= o[2] && to >= o[1]);
+        if (clash) return "Row " + (i + 1) + " overlaps another " + major + " range.";
+      }
+      return "";
+    }
 
-      { major: "Public Health", first: "A", last: "H", advisor: "Carol Copling" },
-      { major: "Public Health", first: "I", last: "Z", advisor: "Cindy Tolman" },
+    let settings = structuredClone(DEFAULTS);
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY));
+      if (!problem(saved)) settings = saved;
+    } catch (e) { /* use defaults */ }
 
-      { major: "Neuroscience", first: "A", last: "A", advisor: "Carol Copling" },
-      { major: "Neuroscience", first: "B", last: "N", advisor: "Cindy Tolman" },
-      { major: "Neuroscience", first: "O", last: "Z", advisor: "Carol Copling" },
+    function fillMajors() {
+      $("#major").replaceChildren(new Option("Select a major", ""),
+        ...[...new Set(settings.rules.map(r => r[0]))].sort().map(m => new Option(m, m)));
+    }
 
-      { major: CELL, first: "A", last: "A", advisor: "Carol Copling" },
-      { major: CELL, first: "B", last: "G", advisor: "Cindy Tolman" },
-      { major: CELL, first: "H", last: "Z", advisor: "Monica Eastman" },
+    function addRow(rule = ["", "A", "Z", "", false]) {
+      const tr = document.createElement("tr");
+      ["Major", "From letter", "To letter", "Advisor", "Peer eligible"].forEach((name, i) => {
+        const input = document.createElement("input");
+        input.setAttribute("aria-label", name);
+        if (i === 4) { input.type = "checkbox"; input.checked = rule[i]; }
+        else input.value = rule[i];
+        if (i === 1 || i === 2) { input.maxLength = 1; input.className = "letter"; }
+        tr.insertCell().append(input);
+      });
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "plain";
+      remove.textContent = "Remove";
+      remove.onclick = () => tr.remove();
+      tr.insertCell().append(remove);
+      $("#rows").append(tr);
+    }
 
-      { major: PWS, advisor: "Monica Eastman" }
-    ];
+    function showSettings(s) {
+      $("#peer-names").value = s.peerNames;
+      $("#peer-limit").value = s.peerLimit;
+      $("#first-gen-name").value = s.firstGen;
+      $("#rows").replaceChildren();
+      s.rules.forEach(r => addRow(r));
+    }
 
-    const peerMajors = ["Exercise Science", "Exercise and Wellness", "Neuroscience"];
-    const peerAdvisors = ["Emma Roberts", "Megan Ward"];
-    const form = document.querySelector("#advisor-form");
-    const result = document.querySelector("#result");
-    const majorSelect = document.querySelector("#major");
+    function readSettings() {
+      return {
+        peerNames: $("#peer-names").value.trim(),
+        peerLimit: $("#peer-limit").value === "" ? -1 : Number($("#peer-limit").value),
+        firstGen: $("#first-gen-name").value.trim(),
+        rules: [...$("#rows").rows].map(tr => {
+          const [major, from, to, advisor, peer] = tr.querySelectorAll("input");
+          return [major.value.trim(), from.value.toUpperCase(), to.value.toUpperCase(), advisor.value.trim(), peer.checked];
+        })
+      };
+    }
 
-    [...new Set(advisorRules.map(rule => rule.major))].sort().forEach(major => {
-      majorSelect.add(new Option(major, major));
-    });
+    function togglePage(showingSettings) {
+      $("#finder-page").hidden = showingSettings;
+      $("#settings-page").hidden = !showingSettings;
+      $("main").classList.toggle("wide", showingSettings);
+      $("#message").textContent = "";
+    }
+
+    $("#open-settings").onclick = () => { showSettings(settings); togglePage(true); };
+    $("#back").onclick = () => { $("#result").replaceChildren(); togglePage(false); };
+    $("#add-row").onclick = () => addRow();
+
+    $("#save").onclick = () => {
+      const next = readSettings();
+      const error = problem(next);
+      if (error) { $("#message").textContent = error; return; }
+      settings = next;
+      fillMajors();
+      try {
+        localStorage.setItem(KEY, JSON.stringify(settings));
+        $("#message").textContent = "Changes saved.";
+      } catch (e) {
+        $("#message").textContent = "This browser could not save. Changes will be lost when the page closes.";
+      }
+    };
+
+    $("#reset").onclick = () => {
+      showSettings(DEFAULTS);
+      $("#message").textContent = "Defaults restored. Select Save changes to keep them.";
+    };
 
     function addLine(label, text) {
       const line = document.createElement("p");
       const strong = document.createElement("strong");
       strong.textContent = label + " ";
       line.append(strong, text);
-      result.append(line);
+      $("#result").append(line);
     }
 
+    const form = $("#advisor-form");
     form.addEventListener("submit", event => {
       event.preventDefault();
-      const firstName = document.querySelector("#first-name").value.trim();
-      const lastName = document.querySelector("#last-name").value.trim();
-      const credits = Number(document.querySelector("#credits").value);
-      const major = majorSelect.value;
-      const firstGeneration = document.querySelector("#first-generation").value === "yes";
+      const major = $("#major").value;
       // NFD separates accents from letters, so "Á" is treated as "A"
-      const initial = lastName.normalize("NFD").charAt(0).toUpperCase();
+      const initial = $("#last-name").value.trim().normalize("NFD").charAt(0).toUpperCase();
+      const rule = settings.rules.find(r => r[0] === major && initial >= r[1] && initial <= r[2]);
 
-      const matchedRule = advisorRules.find(rule =>
-        rule.major === major &&
-        (!rule.first || initial >= rule.first) &&
-        (!rule.last || initial <= rule.last)
-      );
-      const peerEligible = credits <= 24 &&
-        (peerMajors.includes(major) ||
-         (major === "Biology" && initial >= "A" && initial <= "C"));
+      $("#result").replaceChildren();
+      addLine($("#first-name").value.trim() + " " + $("#last-name").value.trim() + ":", "");
 
-      result.replaceChildren();
-      const heading = document.createElement("p");
-      heading.textContent = firstName + " " + lastName + ":";
-      result.append(heading);
-
-      if (peerEligible) {
-        addLine("Peer advisors (24 credits or fewer):", peerAdvisors.join(" and "));
-      } else if (matchedRule) {
-        addLine("Major advisor:", matchedRule.advisor);
+      if (rule && rule[4] && Number($("#credits").value) <= settings.peerLimit) {
+        addLine("Peer advisors (" + settings.peerLimit + " credits or fewer):", settings.peerNames);
+      } else if (rule) {
+        addLine("Major advisor:", rule[3]);
       } else {
         addLine("Major advisor:", "No match for this last name. Please contact the advisement center.");
       }
-
-      if (firstGeneration) {
-        addLine("First-generation student advisor:", "Carol Copling");
+      if ($("#first-generation").value === "yes") {
+        addLine("First-generation student advisor:", settings.firstGen);
       }
     });
-        const fields = [...form.querySelectorAll("input, select")];
 
+    // Enter moves to the next field; on the last one it shows the result
+    const fields = [...form.querySelectorAll("input, select")];
     fields.forEach((field, index) => {
       field.addEventListener("keydown", event => {
         if (event.key !== "Enter" || event.isComposing) return;
         event.preventDefault();
-
-        const next = fields[index + 1];
-        if (next) {
-          next.focus();
+        if (fields[index + 1]) {
+          fields[index + 1].focus();
         } else {
-          form.requestSubmit(); // last field: show the advisor
-          fields[0].focus();    // ready for the next student
+          form.requestSubmit();
+          fields[0].focus();
           fields[0].select();
         }
       });
     });
+
+    fillMajors();
   </script>
 </body>
 </html>
