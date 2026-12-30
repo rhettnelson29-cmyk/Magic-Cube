@@ -20,8 +20,9 @@
     button { min-height:44px; padding:8px 16px; border:1px solid var(--navy); border-radius:6px; background:var(--navy); color:#fff; font:inherit; font-weight:700; cursor:pointer; }
     button.plain { background:#fff; color:var(--navy); }
     #advisor-form button { width:100%; margin-top:22px; }
-    #result, #message { margin-top:16px; padding:12px 16px; border-radius:6px; background:#eef5fb; }
-    #result:empty, #message:empty { display:none; }
+    .box, #message { margin-top:16px; padding:12px 16px; border-radius:6px; background:#eef5fb; }
+    #message:empty { display:none; }
+    #student-info { white-space:pre-line; overflow-wrap:anywhere; margin-bottom:12px; }
     .scroll { overflow-x:auto; }
     table { width:100%; min-width:680px; border-collapse:collapse; }
     th, td { padding:4px; text-align:left; }
@@ -41,6 +42,12 @@
         <input id="first-name" autocomplete="off" required>
         <label for="last-name">Last name</label>
         <input id="last-name" autocomplete="off" required>
+        <label for="student-id">Student ID</label>
+        <input id="student-id" autocomplete="off" required>
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="off" required>
+        <label for="phone">Phone number</label>
+        <input id="phone" type="tel" autocomplete="off" required>
         <label for="credits">Number of credits</label>
         <input id="credits" type="number" min="0" step="1" required>
         <label for="major">Major</label>
@@ -50,9 +57,17 @@
           <option value="no">No</option>
           <option value="yes">Yes</option>
         </select>
+        <label for="pre-pro">Pre-professional plans (leave blank if none)</label>
+        <input id="pre-pro" autocomplete="off">
         <button type="submit">Find advisor</button>
       </form>
-      <section id="result" role="status"></section>
+      <section id="results" hidden>
+        <div class="box" id="advisor-box" role="status"></div>
+        <div class="box">
+          <div id="student-info"></div>
+          <button type="button" id="copy">Copy</button>
+        </div>
+      </section>
       <div class="actions"><button type="button" class="plain" id="open-settings">Settings</button></div>
     </div>
 
@@ -191,7 +206,7 @@
     }
 
     $("#open-settings").onclick = () => { showSettings(settings); togglePage(true); };
-    $("#back").onclick = () => { $("#result").replaceChildren(); togglePage(false); };
+    $("#back").onclick = () => { $("#results").hidden = true; togglePage(false); };
     $("#add-row").onclick = () => addRow();
 
     $("#save").onclick = () => {
@@ -213,36 +228,46 @@
       $("#message").textContent = "Defaults restored. Select Save changes to keep them.";
     };
 
-    function addLine(label, text) {
-      const line = document.createElement("p");
-      const strong = document.createElement("strong");
-      strong.textContent = label + " ";
-      line.append(strong, text);
-      $("#result").append(line);
-    }
-
     const form = $("#advisor-form");
     form.addEventListener("submit", event => {
       event.preventDefault();
-      const major = $("#major").value;
+      const value = id => $("#" + id).value.trim();
+      const major = value("major");
       // NFD separates accents from letters, so "Á" is treated as "A"
-      const initial = $("#last-name").value.trim().normalize("NFD").charAt(0).toUpperCase();
+      const initial = value("last-name").normalize("NFD").charAt(0).toUpperCase();
       const rule = settings.rules.find(r => r[0] === major && initial >= r[1] && initial <= r[2]);
 
-      $("#result").replaceChildren();
-      addLine($("#first-name").value.trim() + " " + $("#last-name").value.trim() + ":", "");
+      let advisor = "No match. Please contact the advisement center.";
+      if (rule) {
+        const peer = rule[4] && Number(value("credits")) <= settings.peerLimit;
+        advisor = peer ? settings.peerNames : rule[3];
+      }
+      const label = document.createElement("strong");
+      label.textContent = "Advisor: ";
+      $("#advisor-box").replaceChildren(label, advisor);
 
-      if (rule && rule[4] && Number($("#credits").value) <= settings.peerLimit) {
-        addLine("Peer advisors (" + settings.peerLimit + " credits or fewer):", settings.peerNames);
-      } else if (rule) {
-        addLine("Major advisor:", rule[3]);
-      } else {
-        addLine("Major advisor:", "No match for this last name. Please contact the advisement center.");
-      }
-      if ($("#first-generation").value === "yes") {
-        addLine("First-generation student advisor:", settings.firstGen);
-      }
+      $("#student-info").textContent = [
+        "Name: " + value("first-name") + " " + value("last-name"),
+        "ID: " + value("student-id"),
+        "Email: " + value("email"),
+        "Phone: " + value("phone"),
+        "First Gen: " + value("first-generation").toUpperCase(),
+        "Major: " + major,
+        "Pre Pro: " + (value("pre-pro") || "None")
+      ].join("\n");
+      $("#copy").textContent = "Copy";
+      $("#results").hidden = false;
     });
+
+    $("#copy").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText($("#student-info").textContent);
+        $("#copy").textContent = "Copied";
+      } catch (e) {
+        getSelection().selectAllChildren($("#student-info"));
+        $("#copy").textContent = "Press Ctrl+C to copy";
+      }
+    };
 
     // Enter moves to the next field; on the last one it shows the result
     const fields = [...form.querySelectorAll("input, select")];
